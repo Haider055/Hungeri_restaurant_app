@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
@@ -407,3 +408,129 @@ Future<bool> confirm({
       ],
     )) ??
     false;
+
+/// A small coloured label, such as a status.
+class Tag extends StatelessWidget {
+  final String label;
+  final Color color;
+  const Tag(this.label, this.color, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(20.r),
+      ),
+      child: Text(label,
+          style: AppText.caption.copyWith(
+              color: const Color(MyColors.base), fontWeight: FontWeight.w600)),
+    );
+  }
+}
+
+/// A labelled form field.
+class AppField extends StatelessWidget {
+  final String label;
+  final TextEditingController controller;
+  final String? hint;
+  final String? helper;
+  final TextInputType? keyboard;
+  final String? Function(String?)? validator;
+  final int? maxLength;
+  final int maxLines;
+  final bool obscure;
+  final TextCapitalization capitalization;
+  final List<TextInputFormatter>? formatters;
+  const AppField({
+    super.key,
+    required this.label,
+    required this.controller,
+    this.hint,
+    this.helper,
+    this.keyboard,
+    this.validator,
+    this.maxLength,
+    this.maxLines = 1,
+    this.obscure = false,
+    this.capitalization = TextCapitalization.none,
+    this.formatters,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: 14.h),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label,
+              style: AppText.small.copyWith(
+                  color: const Color(MyColors.base),
+                  fontWeight: FontWeight.w600)),
+          SizedBox(height: 6.h),
+          TextFormField(
+            controller: controller,
+            keyboardType: keyboard,
+            validator: validator,
+            maxLength: maxLength,
+            maxLines: maxLines,
+            obscureText: obscure,
+            textCapitalization: capitalization,
+            inputFormatters: formatters,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
+            decoration: InputDecoration(
+              hintText: hint,
+              helperText: helper,
+              helperMaxLines: 3,
+              errorMaxLines: 3,
+              counterText: '',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "150.50" -> 150.5, "" -> null.
+double? typedNumber(TextEditingController c) =>
+    double.tryParse(c.text.trim().replaceAll(',', ''));
+
+/// A number between [min] and [max]; empty only when [optional].
+String? Function(String?) numberRule(
+        {double min = 0, double? max, bool optional = false}) =>
+    (text) {
+      final t = (text ?? '').trim();
+      if (t.isEmpty) return optional ? null : 'Fill this in.';
+      final v = double.tryParse(t.replaceAll(',', ''));
+      if (v == null) return 'Enter a number.';
+      if (v < min) return 'At least ${_short(min)}.';
+      if (max != null && v > max) return 'At most ${_short(max)}.';
+      return null;
+    };
+
+String _short(double v) => v == v.roundToDouble() ? '${v.toInt()}' : '$v';
+
+String? requiredRule(String? text) =>
+    (text ?? '').trim().isEmpty ? 'Fill this in.' : null;
+
+/// A day, then a time. Null when the person backs out of either.
+Future<DateTime?> pickDateTime(BuildContext context,
+    {DateTime? initial, DateTime? first}) async {
+  final now = DateTime.now();
+  final start = first ?? now;
+  final at = initial != null && initial.isAfter(start) ? initial : start;
+  final date = await showDatePicker(
+    context: context,
+    initialDate: at,
+    firstDate: start,
+    lastDate: DateTime(now.year + 3),
+  );
+  if (date == null || !context.mounted) return null;
+  final time = await showTimePicker(
+      context: context, initialTime: TimeOfDay.fromDateTime(at));
+  if (time == null) return null;
+  return DateTime(date.year, date.month, date.day, time.hour, time.minute);
+}

@@ -15,6 +15,7 @@ import '../utils/app_routes.dart';
 import '../utils/formatters.dart';
 import '../utils/app_text_styles.dart';
 import '../widgets/common.dart';
+import 'outlet_screen.dart';
 
 String _titleCase(String s) => s
     .split('_')
@@ -944,6 +945,15 @@ class _OutletCard extends StatelessWidget {
                   ),
                 ],
               ),
+              if (OutletScreen.isUseful(outlet)) ...[
+                SizedBox(height: 10.h),
+                _CardAction(
+                  icon: Icons.tune_rounded,
+                  label: 'Manage outlet',
+                  onTap: () =>
+                      Get.toNamed(AppRoutes.outlet, arguments: outlet.id),
+                ),
+              ],
             ],
           ),
         ),
