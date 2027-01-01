@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
+import '../widgets/common.dart' show closeTop;
 
 /// Runs API calls the same way on every screen: an expired session signs out,
 /// a refusal becomes one readable line.
@@ -25,16 +26,18 @@ abstract class ApiController extends GetxController {
   }
 
   /// A change the person asked for: one at a time, with a snackbar either way.
-  /// Returns whether it was saved.
+  /// Returns whether it was saved. [close] leaves the form it came from.
   Future<bool> save(
     Future<void> Function() call, {
     String? success,
+    bool close = false,
     String failure = 'Could not save',
   }) async {
     if (isSaving.value) return false;
     isSaving.value = true;
     final error = await attempt(call);
     isSaving.value = false;
+    if (error == null && close) closeTop();
     if (error != null) {
       Get.snackbar(failure, error, snackPosition: SnackPosition.BOTTOM);
     } else if (success != null) {

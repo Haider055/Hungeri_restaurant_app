@@ -2,7 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:devstine_merchant/models/user_model.dart';
 import 'package:devstine_merchant/services/api_service.dart';
+import 'package:devstine_merchant/services/session_service.dart';
 import 'package:devstine_merchant/utils/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -52,6 +54,45 @@ class FakeApi {
 
   Sent last(String method) => sent.lastWhere((s) => s.method == method);
 }
+
+/// Signs in someone with one outlet, r1, and these [abilities].
+void signIn({List<String> abilities = ownerAbilities, Map<String, dynamic> outlet = const {}}) {
+  SessionService.instance.user.value = UserModel.fromJson({
+    'id': 'u1',
+    'first_name': 'Sana',
+    'last_name': 'Malik',
+    'name': 'Sana Malik',
+    'phone': '+923001234567',
+    'email': 'sana@example.com',
+    'role': 'vendor',
+    'status': 'active',
+    'outlets': [
+      {
+        'id': 'r1',
+        'name': 'Karachi Grill',
+        'status': 'live',
+        'my_role': 'owner',
+        'abilities': abilities,
+        'currency': 'PKR',
+        'is_open': true,
+        ...outlet,
+      }
+    ],
+  });
+  addTearDown(() => SessionService.instance.user.value = null);
+}
+
+const ownerAbilities = [
+  'orders.manage',
+  'menu.availability',
+  'hours.manage',
+  'promotions.manage',
+  'reviews.reply',
+  'reports.view',
+  'finance.view',
+  'staff.manage',
+  'outlet.manage',
+];
 
 Future<void> loadFonts() async {
   final poppins = FontLoader('Poppins');

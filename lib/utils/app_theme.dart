@@ -73,6 +73,8 @@ class AppTheme {
             ),
           ),
         ),
+        dividerTheme:
+            const DividerThemeData(color: Color(MyColors.border), thickness: 1),
         dialogTheme: DialogThemeData(
           backgroundColor: const Color(MyColors.white),
           surfaceTintColor: Colors.transparent,
@@ -99,6 +101,9 @@ class AppTheme {
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
           fillColor: const Color(MyColors.white),
+          // Grey, so an example never looks like something typed in.
+          hintStyle: TextStyle(
+              fontSize: 15.sp, color: const Color(MyColors.grey500)),
           contentPadding:
               EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
           border: OutlineInputBorder(

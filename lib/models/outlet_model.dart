@@ -1,4 +1,6 @@
 import '../utils/formatters.dart';
+import 'payout_model.dart';
+
 class OutletToday {
   final int orders;
   final int delivered;
@@ -86,7 +88,9 @@ class OutletModel {
   final String? closedReason;
   final String currency;
   final List<dynamic> liveOrders;
-  final dynamic lastPayout;
+
+  /// Only sent to people who may see money (finance.view).
+  final LastPayout? lastPayout;
 
   const OutletModel({
     required this.id,
@@ -135,6 +139,9 @@ class OutletModel {
         closedReason: j['closed_reason'],
         currency: j['currency'] ?? '',
         liveOrders: j['live_orders'] as List<dynamic>? ?? const [],
-        lastPayout: j['last_payout'],
+        lastPayout: j['last_payout'] is Map
+            ? LastPayout.fromJson(
+                (j['last_payout'] as Map).cast<String, dynamic>())
+            : null,
       );
 }
