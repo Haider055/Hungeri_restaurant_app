@@ -18,6 +18,10 @@ AppBar plainAppBar(String title,
       bottom: bottom,
     );
 
+/// Closes the sheet, dialog or screen on top. Get.back() doesn't while a
+/// snackbar shows: it closes the snackbar instead, and the tap is lost.
+void closeTop<T>([T? result]) => Get.key.currentState?.pop<T>(result);
+
 /// White rounded card, with an optional heading.
 class SectionCard extends StatelessWidget {
   final String? title;
@@ -363,13 +367,13 @@ Future<({int? minutes})?> askHowLong({
                   leading: const Icon(Icons.timer_outlined,
                       color: Color(MyColors.primaryInk)),
                   title: Text(label, style: AppText.body),
-                  onTap: () => Get.back(result: (minutes: minutes)),
+                  onTap: () => closeTop((minutes: minutes)),
                 ),
               ListTile(
                 leading: const Icon(Icons.block_rounded,
                     color: Color(MyColors.error)),
                 title: Text(openEnded, style: AppText.body),
-                onTap: () => Get.back(result: (minutes: null)),
+                onTap: () => closeTop((minutes: null)),
               ),
             ],
           ),
@@ -392,10 +396,10 @@ Future<bool> confirm({
       content: Text(message),
       actions: [
         TextButton(
-            onPressed: () => Get.back(result: false),
+            onPressed: () => closeTop(false),
             child: const Text('Cancel')),
         TextButton(
-          onPressed: () => Get.back(result: true),
+          onPressed: () => closeTop(true),
           style: TextButton.styleFrom(
               foregroundColor: const Color(MyColors.error)),
           child: Text(action),

@@ -176,6 +176,7 @@ void main() {
           ],
         }
       },
+      'POST /outlets/r1/menu/items/d1/variants/v1/availability': {'data': pizza},
       'POST /outlets/r1/menu/availability': {'data': {'applied': 2, 'unknown': []}},
     })..install();
     await openScreen(t, () => const MenuScreen(),
@@ -189,6 +190,16 @@ void main() {
     // Listed twice: both copies change.
     expect(t.widget<Switch>(find.byType(Switch).at(2)).value, isFalse);
     expect(t.widget<Switch>(find.byType(Switch).at(5)).value, isFalse);
+
+    // Back to back: a snackbar still on screen must not swallow the choice.
+    Get.snackbar('Saved', 'Something', snackPosition: SnackPosition.BOTTOM);
+    await settle(t);
+    await t.tap(find.byType(Switch).at(1)); // Small
+    await settle(t);
+    await t.tap(find.text('2 hours'));
+    await settle(t);
+    expect(api.sent.last.path, '/outlets/r1/menu/items/d1/variants/v1/availability');
+    await finish(t);
 
     await t.tap(find.text('Select'));
     await settle(t);

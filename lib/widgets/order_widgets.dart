@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import '../models/order_model.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_text_styles.dart';
+import 'common.dart';
 
 
 (String, Color, IconData) statusMeta(OrderStatus s) => switch (s) {
@@ -319,9 +320,9 @@ class _PrepTimeDialogState extends State<_PrepTimeDialog> {
         ],
       ),
       actions: [
-        TextButton(onPressed: Get.back, child: const Text('Cancel')),
+        const TextButton(onPressed: closeTop, child: Text('Cancel')),
         TextButton(
-          onPressed: () => Get.back(result: _minutes),
+          onPressed: () => closeTop(_minutes),
           child: const Text('Accept',
               style: TextStyle(
                   color: Color(MyColors.primaryInk),
@@ -414,7 +415,7 @@ class _RejectDialogState extends State<_RejectDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: Get.back, child: const Text('Keep order')),
+        const TextButton(onPressed: closeTop, child: Text('Keep order')),
         TextButton(
           // "Other" needs the note to say what happened.
           onPressed: _picked == null ||
@@ -422,9 +423,7 @@ class _RejectDialogState extends State<_RejectDialog> {
               ? null
               : () {
                   final typed = _other.text.trim();
-                  Get.back(
-                      result:
-                          ReasonChoice(_picked!, typed.isEmpty ? null : typed));
+                  closeTop(ReasonChoice(_picked!, typed.isEmpty ? null : typed));
                 },
           child: Text(widget.cancelling ? 'Cancel order' : 'Reject',
               style: const TextStyle(
