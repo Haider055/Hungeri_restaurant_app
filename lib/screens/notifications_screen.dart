@@ -74,14 +74,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     ),
                   ],
                 )
-              : ListView.separated(
+              : NotificationListener<ScrollNotification>(
+                  onNotification: (n) {
+                    if (n.metrics.extentAfter < 300) controller.loadMore();
+                    return false;
+                  },
+                  child: ListView.separated(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 24.h),
                   itemCount: items.length,
                   separatorBuilder: (_, __) => SizedBox(height: 10.h),
                   itemBuilder: (_, i) =>
                       _NotificationTile(item: items[i], isNew: _isNew(items[i])),
-                ),
+                )),
         );
       }),
     );

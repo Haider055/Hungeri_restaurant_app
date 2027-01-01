@@ -1,8 +1,9 @@
 class AppConstants {
   AppConstants._();
 
-  static const String _apiRoot =
-      'https://chocolate-pheasant-698535.hostingersite.com/api/v1';
+  static const String _site =
+      'https://chocolate-pheasant-698535.hostingersite.com';
+  static const String _apiRoot = '$_site/api/v1';
 
   /// Every call the app makes is relative to this: /auth/login, /me,
   /// /outlets/{outlet}/orders/live, /notifications, /devices ...
@@ -18,6 +19,14 @@ class AppConstants {
   /// The one route outside /vendor: Pusher channel auth (realtime doc).
   /// /vendor/broadcasting/auth is a 404 (checked against live 23 Nov 2026).
   static const String broadcastingAuthUrl = '$_apiRoot/broadcasting/auth';
+
+  /// Also outside /vendor: what someone who can't sign in yet needs.
+  static const String forgotPasswordUrl = '$_apiRoot/auth/password/forgot';
+  static const String resetPasswordUrl = '$_apiRoot/auth/password/reset';
+  static const String otpStatusUrl = '$_apiRoot/auth/otp';
+
+  /// The web sign-up, which can check a phone number by SMS.
+  static const String webSignUpUrl = '$_site/partner/register';
 
   // Sent as `app` when registering the device for FCM
   static const String deviceApp = 'vendor';

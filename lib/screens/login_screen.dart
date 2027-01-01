@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import '../services/storage_service.dart';
 import '../widgets/hungeri_logo.dart';
 
 class LoginScreen extends GetView<LoginController> {
@@ -166,7 +167,8 @@ class LoginScreen extends GetView<LoginController> {
                             color: Colors.transparent,
                             child: InkWell(
                               borderRadius: BorderRadius.circular(6.r),
-                              onTap: () {},
+                              onTap: () =>
+                                  Get.toNamed(AppRoutes.forgotPassword),
                               child: Padding(
                                 padding: EdgeInsets.symmetric(
                                     horizontal: 4.w, vertical: 4.h),
@@ -247,6 +249,26 @@ class LoginScreen extends GetView<LoginController> {
                         ]),
                         SizedBox(height: 20.h),
 
+                        // ── Join Hungeri ──────────────────────
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton(
+                            onPressed: () => Get.toNamed(AppRoutes.signUp),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: _brandInk,
+                              side: const BorderSide(color: _grey300),
+                              padding: EdgeInsets.symmetric(vertical: 14.h),
+                              shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14.r)),
+                            ),
+                            child: Text(
+                                StorageService.instance.registrationId == null
+                                    ? 'Sell on Hungeri'
+                                    : 'See your application'),
+                          ),
+                        ),
+                        SizedBox(height: 16.h),
+
                         // ── Info card ─────────────────────────
                         Container(
                           padding: EdgeInsets.all(16.r),
@@ -287,7 +309,7 @@ class LoginScreen extends GetView<LoginController> {
                                     SizedBox(height: 4.h),
                                     Text(
                                       'This portal is exclusively for restaurant owners. '
-                                      'Your account must be approved by Devstine admin before you can sign in.',
+                                      'Your account must be approved by Hungeri before you can sign in.',
                                       style: TextStyle(
                                         fontSize: 12.sp,
                                         color: _grey600,

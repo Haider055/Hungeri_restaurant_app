@@ -534,3 +534,11 @@ Future<DateTime?> pickDateTime(BuildContext context,
   if (time == null) return null;
   return DateTime(date.year, date.month, date.day, time.hour, time.minute);
 }
+
+String? emailRule(String? text) =>
+    RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch((text ?? '').trim())
+        ? null
+        : 'Enter an email address.';
+
+String? passwordRule(String? text) =>
+    (text ?? '').length < 8 ? 'At least 8 characters.' : null;

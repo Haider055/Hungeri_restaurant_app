@@ -14,6 +14,9 @@ class NotificationsController extends GetxController {
   final RxList<NotificationModel> items = <NotificationModel>[].obs;
   final RxBool isLoading = false.obs;
   final RxString error = ''.obs;
+  final RxBool hasMore = false.obs;
+  bool _loadingMore = false;
+  int _page = 1;
 
   /// The bell badge, from GET /vendor/notifications/unread-count.
   final RxInt unreadCount = 0.obs;
@@ -55,6 +58,8 @@ class NotificationsController extends GetxController {
               .map((e) => NotificationModel.fromJson(e.cast<String, dynamic>()))
               .toList()
           : const [];
+      _page = 1;
+      hasMore.value = _hasMore(res);
       error.value = '';
     } on ApiException catch (e) {
       if (!silent) error.value = e.message;
@@ -62,6 +67,38 @@ class NotificationsController extends GetxController {
       if (!silent) error.value = 'Something went wrong. Please try again.';
     } finally {
       isLoading.value = false;
+    }
+  }
+
+  static bool _hasMore(dynamic res) {
+    final meta = res is Map ? res['meta'] : null;
+    return meta is Map &&
+        meta['current_page'] is num &&
+        meta['last_page'] is num &&
+        meta['current_page'] < meta['last_page'];
+  }
+
+  /// Older notifications, as the end of the list comes near.
+  Future<void> loadMore() async {
+    if (!hasMore.value || _loadingMore || isLoading.value) return;
+    _loadingMore = true;
+    try {
+      final res = await _api.get('/notifications?page=${_page + 1}');
+      final list = res is Map ? res['data'] : null;
+      final known = {for (final n in items) n.id};
+      // New ones push old ones onto the next page, so skip repeats.
+      items.addAll([
+        for (final m in (list as List? ?? const []).whereType<Map>())
+          if (NotificationModel.fromJson(m.cast<String, dynamic>())
+              case final n when !known.contains(n.id))
+            n,
+      ]);
+      _page++;
+      hasMore.value = _hasMore(res);
+    } catch (_) {
+      // Scrolling again retries.
+    } finally {
+      _loadingMore = false;
     }
   }
 

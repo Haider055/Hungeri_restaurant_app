@@ -28,6 +28,13 @@ class OutletScreen extends StatelessWidget {
         'Read and answer customers', AppRoutes.reviews),
     _Row('promotions.manage', Icons.local_offer_outlined, 'Deals',
         'Discounts, free delivery, buy one get one', AppRoutes.promotions),
+    _Row('hours.manage', Icons.schedule_rounded, 'Opening hours',
+        'Your week, and days off', AppRoutes.hours),
+    _Row('staff.manage', Icons.group_outlined, 'Team',
+        'Who can sign in, and what they can do', AppRoutes.team),
+    _Row('outlet.manage', Icons.settings_outlined, 'Settings',
+        'Photos, fees, delivery area and contact details',
+        AppRoutes.outletSettings),
   ];
 
   @override

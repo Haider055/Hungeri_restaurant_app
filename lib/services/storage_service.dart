@@ -36,6 +36,13 @@ class StorageService {
   Future<void> setRegisteredFcmToken(String token) =>
       _prefs.setString('registered_fcm_token', token);
 
+  /// The application sent from this phone, to show how it is going.
+  String? get registrationId => _prefs.getString('registration_id');
+
+  Future<void> setRegistrationId(String? id) => id == null
+      ? _prefs.remove('registration_id')
+      : _prefs.setString('registration_id', id);
+
   static const _deviceIdKey = 'device_id';
 
   /// A random id made once per install, sent as `device_id` on login. It

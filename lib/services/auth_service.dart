@@ -15,7 +15,9 @@ class AuthService {
 
   /// [remote] is false when the token is already dead (401), so there is
   /// nothing to unregister or revoke on the server.
-  Future<void> signOut({bool remote = true}) async {
+  ///
+  /// [everywhere] signs out this person's other phones and browsers too.
+  Future<void> signOut({bool remote = true, bool everywhere = false}) async {
     if (_signingOut) return;
     _signingOut = true;
     try {
@@ -25,7 +27,7 @@ class AuthService {
         // The doc: unregister the device before revoking the API token.
         await PushService.instance.unregisterDevice();
         try {
-          await ApiService.instance.post('/auth/logout', {});
+          await ApiService.instance.post(everywhere ? '/auth/logout-all' : '/auth/logout', {});
         } catch (e) {
           debugPrint('[Auth] logout request failed: $e');
         }
