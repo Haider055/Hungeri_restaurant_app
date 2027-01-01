@@ -1,11 +1,16 @@
+import 'dart:io';
+
 import '../controllers/load_controller.dart' show Paged;
+import '../models/outlet_settings_model.dart';
 import '../models/payout_model.dart';
 import '../models/promotion_model.dart';
 import '../models/report_model.dart';
 import '../models/review_model.dart';
+import '../models/team_model.dart';
+import '../models/week_hours_model.dart';
 import 'api_service.dart';
 
-/// Running one outlet: money, reviews and deals. All under
+/// Running one outlet: hours, settings, team, money, reviews and deals. All under
 /// /vendor/outlets/{outlet}.
 class OutletService {
   OutletService._();
@@ -29,6 +34,65 @@ class OutletService {
     if (data is Map) return data.cast<String, dynamic>();
     throw ApiException('Invalid server response.', statusCode: 0);
   }
+
+  // ── Opening hours and days off (hours.manage) ─────────────────────────
+
+  Future<WeekHours> hours(String outletId) async =>
+      WeekHours.fromJson(_data(await _api.get('/outlets/$outletId/hours')));
+
+  /// Replaces the whole week.
+  Future<WeekHours> saveHours(String outletId, WeekHours week) async =>
+      WeekHours.fromJson(_data(
+          await _api.put('/outlets/$outletId/hours', {'shifts': week.toShifts()})));
+
+  Future<List<Closure>> closures(String outletId) async => Paged.fromJson(
+          await _api.get('/outlets/$outletId/closures'), Closure.fromJson)
+      .items;
+
+  Future<void> addClosure(
+          String outletId, DateTime from, DateTime to, String? reason) =>
+      _api.post('/outlets/$outletId/closures', {
+        'starts_at': from.toUtc().toIso8601String(),
+        'ends_at': to.toUtc().toIso8601String(),
+        'reason': reason,
+      });
+
+  Future<void> deleteClosure(String outletId, int id) =>
+      _api.delete('/outlets/$outletId/closures/$id');
+
+  // ── Settings and photos (outlet.manage) ───────────────────────────────
+
+  Future<OutletSettings> settings(String outletId) async =>
+      OutletSettings(_data(await _api.get('/outlets/$outletId/settings')));
+
+  Future<OutletSettings> saveSettings(
+          String outletId, Map<String, dynamic> body) async =>
+      OutletSettings(
+          _data(await _api.put('/outlets/$outletId/settings', body)));
+
+  /// [kind] is "logo" or "cover" (the banner).
+  Future<void> uploadPhoto(String outletId, String kind, File file) =>
+      _api.multipart('POST', '/outlets/$outletId/branding',
+          fileField: kind, file: file);
+
+  Future<void> removePhoto(String outletId, String kind) =>
+      _api.delete('/outlets/$outletId/branding/$kind');
+
+  // ── Team (staff.manage) ───────────────────────────────────────────────
+
+  Future<Team> team(String outletId) async =>
+      Team.fromJson(_map(await _api.get('/outlets/$outletId/staff')));
+
+  /// Returns the server's message: whether they can sign in already.
+  Future<String?> invite(String outletId, Map<String, dynamic> body) async =>
+      _map(await _api.post('/outlets/$outletId/staff', body))['message']
+          ?.toString();
+
+  Future<void> setRole(String outletId, String memberId, String role) =>
+      _api.put('/outlets/$outletId/staff/$memberId', {'role': role});
+
+  Future<void> removeMember(String outletId, String memberId) =>
+      _api.delete('/outlets/$outletId/staff/$memberId');
 
   // ── Money (finance.view, reports.view) ────────────────────────────────
 

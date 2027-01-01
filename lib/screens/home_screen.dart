@@ -2,6 +2,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:devstine_merchant/controllers/HomeController.dart';
 import 'package:devstine_merchant/controllers/NotificationsController.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -226,22 +227,36 @@ class _HeroHeader extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 48.w,
-                height: 48.w,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.18),
-                  shape: BoxShape.circle,
-                  border:
-                      Border.all(color: Colors.white.withValues(alpha: 0.4)),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  initial,
-                  style: TextStyle(
-                    fontSize: 20.sp,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(MyColors.onPrimary),
+              Tooltip(
+                message: 'Your account',
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => Get.toNamed(AppRoutes.account),
+                  child: Container(
+                    width: 48.w,
+                    height: 48.w,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.18),
+                      shape: BoxShape.circle,
+                      border:
+                          Border.all(color: Colors.white.withValues(alpha: 0.4)),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    alignment: Alignment.center,
+                    child: user.avatarUrl?.isNotEmpty == true
+                        ? CachedNetworkImage(
+                            imageUrl: user.avatarUrl!,
+                            width: 48.w,
+                            height: 48.w,
+                            fit: BoxFit.cover)
+                        : Text(
+                      initial,
+                      style: TextStyle(
+                        fontSize: 20.sp,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(MyColors.onPrimary),
+                      ),
+                    ),
                   ),
                 ),
               ),

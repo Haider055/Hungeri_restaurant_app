@@ -57,6 +57,7 @@ class UserModel {
   final String status;
   final String? locale;
   final String? createdAt;
+  final String? avatarUrl;
   final List<OutletModel> outlets;
   final DashboardTotals totals;
 
@@ -73,6 +74,7 @@ class UserModel {
     required this.status,
     this.locale,
     this.createdAt,
+    this.avatarUrl,
     this.outlets = const [],
     this.totals = const DashboardTotals(
       outlets: 0,
@@ -100,6 +102,7 @@ class UserModel {
         status: j['status'] ?? '',
         locale: j['locale'],
         createdAt: j['created_at'],
+        avatarUrl: j['avatar_url'],
         outlets: (j['outlets'] as List<dynamic>?)
                 ?.map((e) => OutletModel.fromJson(e as Map<String, dynamic>))
                 .toList() ??
@@ -120,5 +123,6 @@ class UserModel {
         'status': status,
         'locale': locale,
         'created_at': createdAt,
+        'avatar_url': avatarUrl,
       };
 }
