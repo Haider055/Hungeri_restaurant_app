@@ -16,6 +16,14 @@ String formatAmount(num rupees) => _amount.format(rupees);
 String money(num rupees, [String currency = 'PKR']) =>
     '${currencySymbol(currency)} ${formatAmount(rupees)}';
 
+/// Money that can be below zero, such as a payout: "- Rs 250.0".
+String signedMoney(num rupees, [String currency = 'PKR']) =>
+    '${rupees < 0 ? '- ' : ''}${money(rupees.abs(), currency)}';
+
+/// Percentage points as the API sends them: 15 -> "15%", 7.5 -> "7.5%".
+String percent(num points) =>
+    '${points == points.roundToDouble() ? points.toInt() : points}%';
+
 /// API money is rupees, as a decimal ("One order, as all three apps receive
 /// it", 21 Nov 2026; responses carry `x-money-units: major`). JSON drops a
 /// trailing .0, so Rs 1,560 arrives as 1560 and a percentage discount can be

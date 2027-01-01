@@ -21,6 +21,19 @@ class AppTheme {
           selectedColor: const Color(MyColors.primary).withValues(alpha: 0.25),
           checkmarkColor: const Color(MyColors.onPrimary),
           side: const BorderSide(color: Color(MyColors.border)),
+          // Without this, a picked choice chip writes white on pale yellow.
+          labelStyle: TextStyle(
+            color: const Color(MyColors.base),
+            fontSize: 14.sp,
+            fontWeight: FontWeight.w500,
+            fontFamily: 'Poppins',
+          ),
+          secondaryLabelStyle: TextStyle(
+            color: const Color(MyColors.base),
+            fontSize: 14.sp,
+            fontWeight: FontWeight.w600,
+            fontFamily: 'Poppins',
+          ),
         ),
         switchTheme: SwitchThemeData(
           thumbColor: WidgetStateProperty.resolveWith((s) =>

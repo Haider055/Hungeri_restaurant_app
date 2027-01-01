@@ -6,6 +6,7 @@ class AppRoutes {
   static const String home = '/home';
   static const String orders = '/orders';
   static const String orderDetail = '/order-detail';
+  static const String orderHistory = '/order-history';
   static const String menu = '/menu';
   static const String notifications = '/notifications';
   static const String profile = '/profile';
@@ -14,6 +15,7 @@ class AppRoutes {
     home,
     orders,
     orderDetail,
+    orderHistory,
     menu,
     notifications,
     profile,

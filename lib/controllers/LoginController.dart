@@ -43,7 +43,6 @@ class LoginController extends GetxController {
       // device_id + token (the FCM token) let the server push new orders to
       // this phone.
       final fcmToken = await PushService.instance.fcmToken();
-      print(fcmToken);
       final res = await _api.post(
         '/auth/login',
         {

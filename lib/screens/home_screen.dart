@@ -14,6 +14,7 @@ import '../utils/app_colors.dart';
 import '../utils/app_routes.dart';
 import '../utils/formatters.dart';
 import '../utils/app_text_styles.dart';
+import '../widgets/common.dart';
 
 String _titleCase(String s) => s
     .split('_')
@@ -154,10 +155,10 @@ class HomeScreen extends GetView<HomeController> {
         ),
         actionsAlignment: MainAxisAlignment.spaceEvenly,
         actions: [
-          TextButton(onPressed: Get.back, child: const Text('Cancel')),
+          const TextButton(onPressed: closeTop, child: Text('Cancel')),
           TextButton(
             onPressed: () {
-              Get.back();
+              closeTop();
               Get.find<HomeController>().logout();
             },
             child: const Text('Log out',

@@ -5,6 +5,7 @@ import '../controllers/NotificationsController.dart';
 import '../controllers/OrderDetailController.dart';
 import '../controllers/MenuController.dart';
 import '../controllers/OrdersController.dart';
+import '../controllers/outlet_status_controller.dart';
 import '../models/order_model.dart';
 
 class LoginBinding extends Bindings {
@@ -36,6 +37,19 @@ class OrdersBinding extends Bindings {
     // Read the outlet now: Get.arguments changes once another route is pushed.
     final outletId = Get.arguments as String;
     Get.lazyPut<OrdersController>(() => OrdersController(outletId));
+    Get.lazyPut<OutletStatusController>(() => OutletStatusController(outletId));
+  }
+}
+
+/// A screen about one outlet: its id is the route's argument.
+class OutletBinding<T extends GetxController> extends Bindings {
+  OutletBinding(this.create);
+  final T Function(String outletId) create;
+
+  @override
+  void dependencies() {
+    final outletId = Get.arguments as String;
+    Get.lazyPut<T>(() => create(outletId));
   }
 }
 
