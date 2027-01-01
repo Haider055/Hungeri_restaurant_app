@@ -189,6 +189,8 @@ class PushService {
         outletId: outletId,
         title: m.notification?.title,
         body: m.notification?.body,
+        status: OrderStatus.fromApi(data['status']?.toString()),
+        isReminder: isReminder(data),
       );
       if (outletId != null) {
         // Refresh the board/dashboard as if the socket had told us.
@@ -207,7 +209,13 @@ class PushService {
     }
   }
 
-  /// New order: ring once per order, whichever channel heard it first.
+  /// "Order HG-7KQ2MX is still waiting": sent every few minutes until someone
+  /// answers. It has the type of a new order, plus `"reminder": "1"`.
+  static bool isReminder(Map<String, dynamic> data) =>
+      data['reminder']?.toString() == '1';
+
+  /// New order: ring once per order, whichever channel heard it first. Every
+  /// reminder rings again: the order is cancelled if nobody answers it.
   void alertNewOrder({
     required String orderId,
     String? outletId,
@@ -215,10 +223,14 @@ class PushService {
     OrderStatus? status,
     String? title,
     String? body,
+    bool isReminder = false,
   }) {
-    if (!_alerted.add(orderId)) return;
+    if (!_alerted.add(orderId) && !isReminder) return;
     if (_alerted.length > 200) _alerted.remove(_alerted.first);
-    final auto = status == OrderStatus.accepted;
+    // An outlet that auto-accepts gets it already `preparing`, or `accepted`
+    // when it was ordered for later.
+    final auto =
+        status == OrderStatus.accepted || status == OrderStatus.preparing;
     showAlert(
       title: title ?? 'New order${code != null ? ' $code' : ''}',
       body: body ??

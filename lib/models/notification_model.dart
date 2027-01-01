@@ -29,6 +29,14 @@ class NotificationModel {
         readAt: at,
       );
 
+  /// An order ended without the restaurant: stop cooking. OrderClosedByHungeri
+  /// is one nobody answered, or a delivery that failed.
+  bool get isOrderEnded => const {
+        'OrderCancelledByCustomer',
+        'OrderCancelledNoRider',
+        'OrderClosedByHungeri',
+      }.contains(type);
+
   String? get orderId => data['order_id']?.toString();
   String? get outletId => data['outlet_id']?.toString();
 

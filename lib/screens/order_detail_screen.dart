@@ -72,10 +72,13 @@ class OrderDetailScreen extends StatelessWidget {
                 _InfoRow(
                   icon: Icons.info_outline_rounded,
                   label: [
-                    if (order.cancelledBy != null)
-                      'By ${order.cancelledBy == 'vendor' ? 'your restaurant' : order.cancelledBy}',
-                    order.cancellationReason!,
-                  ].join(': '),
+                    [
+                      if (order.cancelledByLabel != null)
+                        'By ${order.cancelledByLabel}',
+                      order.cancellationReason!,
+                    ].join(': '),
+                    if (order.cancellationNote != null) order.cancellationNote!,
+                  ].join('\n'),
                 ),
               ],
               if (order.isScheduled && order.scheduledFor != null) ...[
@@ -118,7 +121,9 @@ class OrderDetailScreen extends StatelessWidget {
                       _InfoRow(
                         icon: Icons.payments_outlined,
                         label: order.isCashToCollect
-                            ? 'Cash: collect ${money(order.total, order.currency)}'
+                            ? order.isDelivery
+                                ? 'Cash: the rider collects ${money(order.total, order.currency)}'
+                                : 'Cash: collect ${money(order.total, order.currency)}'
                             : [
                                 titleCase(order.paymentMethod!),
                                 if (order.paymentStatus != null)
@@ -197,6 +202,38 @@ class OrderDetailScreen extends StatelessWidget {
                   ],
                 ),
               ),
+              if (order.events.isNotEmpty) ...[
+                SizedBox(height: 16.h),
+                _SectionCard(
+                  title: 'History',
+                  child: Column(
+                    children: [
+                      for (final e in order.events)
+                        _InfoRow(
+                          icon: Icons.history_rounded,
+                          label: [
+                            e.description,
+                            if (e.note != null) e.note!,
+                            if (e.at != null) _dateFmt.format(e.at!),
+                          ].join('\n'),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+              if (order.reviewRating != null) ...[
+                SizedBox(height: 16.h),
+                _SectionCard(
+                  title: 'Customer review',
+                  child: _InfoRow(
+                    icon: Icons.star_rounded,
+                    label: [
+                      '${order.reviewRating} out of 5',
+                      if (order.reviewComment != null) order.reviewComment!,
+                    ].join('\n'),
+                  ),
+                ),
+              ],
             ],
           ),
         );
@@ -289,7 +326,10 @@ class _StatusBanner extends StatelessWidget {
       OrderStatus.preparing => 'Being prepared',
       OrderStatus.ready =>
         order.isDelivery ? 'Ready, waiting for the rider' : 'Ready for collection',
-      OrderStatus.pickedUp => 'On the way to the customer',
+      OrderStatus.pickedUp => order.isDelivery
+          ? 'On the way to the customer'
+          : 'Collected by the customer',
+      OrderStatus.cancelled when order.deliveryFailed => 'Delivery failed',
       OrderStatus.unknown => order.statusLabel ?? label,
       _ => label,
     };
@@ -406,7 +446,7 @@ class _ItemsCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(item.name, style: AppText.body),
+                      Text(item.title, style: AppText.body),
                       if (item.options.isNotEmpty)
                         Text(item.options.join(', '), style: AppText.caption),
                       if (item.notes != null)
@@ -460,7 +500,7 @@ class _BillBreakdownCard extends StatelessWidget {
           if ((order.tax ?? 0) > 0)
             _AmountRow(
                 label: order.taxPercent != null
-                    ? 'Sales tax (${_percent(order.taxPercent!)})'
+                    ? 'Sales tax (${percent(order.taxPercent!)})'
                     : 'Tax',
                 value: order.tax!,
                 currency: c),
@@ -485,8 +525,10 @@ class _BillBreakdownCard extends StatelessWidget {
                 children: [
                   if (order.commission != null)
                     _AmountRow(
-                      label: order.commissionRate != null
-                          ? 'Hungeri commission (${_percent(order.commissionRate!)})'
+                      // The rate is 0 on banded commission, where only the
+                      // amount means anything.
+                      label: (order.commissionRate ?? 0) > 0
+                          ? 'Hungeri commission (${percent(order.commissionRate!)})'
                           : 'Hungeri commission',
                       value: -order.commission!,
                       currency: c,
@@ -509,10 +551,6 @@ class _BillBreakdownCard extends StatelessWidget {
     );
   }
 }
-
-/// Percentage points as the API sends them: 15 -> "15%", 7.5 -> "7.5%".
-String _percent(double points) =>
-    '${points == points.roundToDouble() ? points.toInt() : points}%';
 
 class _AmountRow extends StatelessWidget {
   final String label;

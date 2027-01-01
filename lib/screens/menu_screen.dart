@@ -2,13 +2,13 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart' hide MenuController;
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'package:intl/intl.dart';
 import 'package:shimmer/shimmer.dart';
 import '../controllers/MenuController.dart';
 import '../models/menu_item_model.dart';
 import '../utils/app_colors.dart';
 import '../utils/formatters.dart';
 import '../utils/app_text_styles.dart';
+import '../widgets/common.dart';
 
 
 class MenuScreen extends GetView<MenuController> {
@@ -23,12 +23,38 @@ class MenuScreen extends GetView<MenuController> {
         elevation: 0,
         title: Text('Menu', style: AppText.h3),
         iconTheme: const IconThemeData(color: Color(MyColors.base)),
+        actions: [
+          Obx(() => TextButton(
+                onPressed: () =>
+                    controller.setSelecting(!controller.isSelecting.value),
+                child: Text(controller.isSelecting.value ? 'Cancel' : 'Select'),
+              )),
+        ],
+        bottom: PreferredSize(
+          preferredSize: Size.fromHeight(64.h),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 8.h),
+            child: TextField(
+              onChanged: (t) => controller.query.value = t,
+              decoration: const InputDecoration(
+                hintText: 'Find a dish',
+                prefixIcon: Icon(Icons.search_rounded),
+                isDense: true,
+              ),
+            ),
+          ),
+        ),
       ),
+      bottomNavigationBar: Obx(() => controller.isSelecting.value
+          ? _BulkBar(
+              count: controller.selectedIds.length,
+              busy: controller.isBulkSaving.value)
+          : const SizedBox.shrink()),
       body: Obx(() {
         final isLoading = controller.isLoading.value;
         final error = controller.error.value;
         final categories =
-            controller.categories.where((c) => c.items.isNotEmpty).toList();
+            controller.visible;
 
         if (isLoading && categories.isEmpty) {
           return const _MenuSkeleton();
@@ -39,6 +65,10 @@ class MenuScreen extends GetView<MenuController> {
         }
 
         if (categories.isEmpty) {
+          if (controller.query.value.trim().isNotEmpty) {
+            return const CentredMessage(
+                icon: Icons.search_off_rounded, label: 'No dish matches.');
+          }
           return const _MenuEmptyState();
         }
 
@@ -90,7 +120,24 @@ class _MenuItemCard extends StatelessWidget {
     return AnimatedOpacity(
       duration: const Duration(milliseconds: 200),
       opacity: item.isAvailable ? 1 : 0.6,
-      child: _card(),
+      child: Obx(() {
+        final controller = Get.find<MenuController>();
+        final selecting = controller.isSelecting.value;
+        final picked = controller.selectedIds.contains(item.id);
+        return GestureDetector(
+          onTap: selecting ? () => controller.toggleSelected(item.id) : null,
+          child: Row(
+            children: [
+              if (selecting)
+                Checkbox(
+                    value: picked,
+                    onChanged: (_) => controller.toggleSelected(item.id)),
+              Expanded(
+                  child: IgnorePointer(ignoring: selecting, child: _card())),
+            ],
+          ),
+        );
+      }),
     );
   }
 
@@ -102,7 +149,20 @@ class _MenuItemCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16.r),
         border: Border.all(color: const Color(MyColors.border)),
       ),
-      child: Row(
+      child: Column(
+        children: [
+          _dish(),
+          if (item.variants.isNotEmpty) ...[
+            SizedBox(height: 6.h),
+            for (final size in item.variants) _SizeRow(item: item, size: size),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _dish() {
+    return Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ClipRRect(
@@ -143,7 +203,8 @@ class _MenuItemCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 SizedBox(height: 6.h),
-                Row(
+                Wrap(
+                  spacing: 6.w,
                   children: [
                     if (item.hasDiscount) ...[
                       Text(
@@ -152,11 +213,12 @@ class _MenuItemCard extends StatelessWidget {
                           decoration: TextDecoration.lineThrough,
                         ),
                       ),
-                      SizedBox(width: 6.w),
                       Text(money(item.discountPrice!),
                           style: AppText.price),
                     ] else
-                      Text(money(item.price), style: AppText.price),
+                      Text(
+                          '${item.priceIsFrom ? 'From ' : ''}${money(item.price)}',
+                          style: AppText.price),
                   ],
                 ),
               ],
@@ -175,11 +237,7 @@ class _MenuItemCard extends StatelessWidget {
                 );
               }),
               Text(
-                item.isAvailable
-                    ? 'Available'
-                    : item.availableAgainAt != null
-                        ? 'Back at ${DateFormat('HH:mm').format(item.availableAgainAt!)}'
-                        : 'Unavailable',
+                item.availabilityLabel,
                 style: AppText.caption.copyWith(
                   fontWeight: FontWeight.w600,
                   color: item.isAvailable
@@ -197,9 +255,103 @@ class _MenuItemCard extends StatelessWidget {
             ],
           ),
         ],
+      );
+  }
+}
+
+/// One size, with its own sold-out switch.
+class _SizeRow extends StatelessWidget {
+  final MenuItemModel item;
+  final MenuVariantModel size;
+  const _SizeRow({required this.item, required this.size});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(child: Text(size.name, style: AppText.small)),
+        Text(money(size.price), style: AppText.small),
+        SizedBox(width: 8.w),
+        Obx(() => Switch(
+              value: size.isAvailable,
+              onChanged: Get.find<MenuController>()
+                      .savingItemIds
+                      .contains(item.id)
+                  ? null
+                  : (v) => _toggleSize(item, size, v),
+            )),
+      ],
+    );
+  }
+}
+
+/// Shown while picking several dishes.
+class _BulkBar extends StatelessWidget {
+  final int count;
+  final bool busy;
+  const _BulkBar({required this.count, required this.busy});
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = Get.find<MenuController>();
+    final enabled = count > 0 && !busy;
+    return Material(
+      color: const Color(MyColors.surface),
+      child: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 10.h),
+          child: Row(
+            children: [
+              Expanded(
+                  child: Text('$count picked', style: AppText.bodyMid)),
+              TextButton(
+                onPressed: enabled
+                    ? () => controller.setSelectedAvailability(true)
+                    : null,
+                child: const Text('Turn on'),
+              ),
+              TextButton(
+                onPressed: enabled
+                    ? () async {
+                        final choice = await _askOffFor(
+                            '$count ${count == 1 ? 'dish' : 'dishes'}');
+                        if (choice != null) {
+                          await controller.setSelectedAvailability(false,
+                              minutes: choice.minutes);
+                        }
+                      }
+                    : null,
+                style: TextButton.styleFrom(
+                    foregroundColor: const Color(MyColors.error)),
+                child: const Text('Turn off'),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
+}
+
+Future<({int? minutes})?> _askOffFor(String what) => askHowLong(
+      title: 'Turn off $what for…',
+      options: const [
+        (30, '30 minutes'),
+        (60, '1 hour'),
+        (120, '2 hours'),
+        (240, '4 hours'),
+      ],
+      openEnded: 'Until I turn it back on',
+    );
+
+Future<void> _toggleSize(
+    MenuItemModel item, MenuVariantModel size, bool on) async {
+  final controller = Get.find<MenuController>();
+  if (on) return controller.setVariantAvailability(item, size, true);
+  final choice = await _askOffFor('${item.name} (${size.name})');
+  if (choice == null) return;
+  await controller.setVariantAvailability(item, size, false,
+      minutes: choice.minutes);
 }
 
 /// On is instant. Off asks for how long: the API takes 30, 60, 120 or 240
@@ -207,64 +359,9 @@ class _MenuItemCard extends StatelessWidget {
 Future<void> _toggle(MenuItemModel item, bool on) async {
   final controller = Get.find<MenuController>();
   if (on) return controller.setAvailability(item, true);
-  final choice = await Get.bottomSheet<_OffFor>(
-    _SoldOutSheet(item: item),
-    backgroundColor: const Color(MyColors.surface),
-    shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r))),
-  );
+  final choice = await _askOffFor(item.name);
   if (choice == null) return;
   await controller.setAvailability(item, false, minutes: choice.minutes);
-}
-
-class _OffFor {
-  final int? minutes;
-  const _OffFor(this.minutes);
-}
-
-class _SoldOutSheet extends StatelessWidget {
-  final MenuItemModel item;
-  const _SoldOutSheet({required this.item});
-
-  static const _options = [
-    (30, '30 minutes'),
-    (60, '1 hour'),
-    (120, '2 hours'),
-    (240, '4 hours'),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(8.w, 16.h, 8.w, 8.h),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16.w),
-              child: Text('Turn off ${item.name} for…', style: AppText.h3),
-            ),
-            SizedBox(height: 8.h),
-            for (final (minutes, label) in _options)
-              ListTile(
-                leading: const Icon(Icons.timer_outlined,
-                    color: Color(MyColors.primaryInk)),
-                title: Text(label, style: AppText.body),
-                onTap: () => Get.back(result: _OffFor(minutes)),
-              ),
-            ListTile(
-              leading: const Icon(Icons.block_rounded,
-                  color: Color(MyColors.error)),
-              title: Text('Until I turn it back on', style: AppText.body),
-              onTap: () => Get.back(result: const _OffFor(null)),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class _Badge extends StatelessWidget {

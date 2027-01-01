@@ -94,7 +94,7 @@ class _NotificationTile extends StatelessWidget {
   const _NotificationTile({required this.item, required this.isNew});
 
   (IconData, Color) get _meta => switch (item.type) {
-        'OrderCancelledByCustomer' || 'OrderCancelledNoRider' => (
+        _ when item.isOrderEnded => (
             Icons.block_rounded,
             const Color(MyColors.cancelled)
           ),

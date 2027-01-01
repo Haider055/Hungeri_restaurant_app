@@ -63,14 +63,22 @@ class OrderItemModel {
   final String? notes;
   final List<String> options;
 
+  /// The size sold ("Large"), for a dish sold in sizes. The kitchen needs it.
+  final String? variant;
+
   const OrderItemModel({
     required this.name,
+    this.variant,
     required this.qty,
     required this.unitPrice,
     required this.total,
     this.notes,
     this.options = const [],
   });
+
+  /// "Fajita Pizza (Large)". Older orders carry the size in the name itself.
+  String get title =>
+      variant == null || name.contains('($variant)') ? name : '$name ($variant)';
 
   factory OrderItemModel.fromJson(Map<String, dynamic> j) {
     final qty = _int(j['quantity'] ?? j['qty']) ?? 1;
@@ -82,6 +90,7 @@ class OrderItemModel {
               _map(j['menu_item'])?['name'] ??
               _map(j['dish'])?['name']) ??
           'Item',
+      variant: _str(j['variant'] ?? j['variant_name']),
       qty: qty,
       unitPrice: unit,
       total: parseMoney(j['total'] ?? j['line_total'] ?? j['subtotal']) ??
@@ -95,6 +104,20 @@ class OrderItemModel {
           : const [],
     );
   }
+}
+
+/// One line of the order's history, as the server words it.
+class OrderEventModel {
+  final String description;
+  final String? note;
+  final DateTime? at;
+  const OrderEventModel({required this.description, this.note, this.at});
+
+  factory OrderEventModel.fromJson(Map<String, dynamic> j) => OrderEventModel(
+        description: _str(j['description']) ?? titleCase(_str(j['to']) ?? ''),
+        note: _str(j['note']),
+        at: _date(j['at']),
+      );
 }
 
 class OrderModel {
@@ -146,11 +169,18 @@ class OrderModel {
   /// §2). Null when the API didn't send it.
   final List<OrderStatus>? allowedNext;
 
-  /// "rider" while a delivery waits for a rider to accept; null when the
-  /// kitchen has a step of its own.
+  /// Whose step it is when the kitchen has none: "rider" (to accept the
+  /// delivery), "pickup" (rider to collect) or "delivery" (rider on the way).
   final String? waitingFor;
-  final String? cancelledBy; // vendor, customer, ...
-  final String? cancellationReason;
+  final String? cancelledBy; // vendor, customer, admin, platform
+  final String? cancellationReason; // the readable reason
+  final String? cancellationNote;
+
+  /// The food went out and came back: refused, or nobody found.
+  final bool deliveryFailed;
+  final List<OrderEventModel> events;
+  final int? reviewRating;
+  final String? reviewComment;
   final DateTime? acceptedAt;
   final DateTime? readyAt;
   final DateTime? pickedUpAt;
@@ -200,6 +230,11 @@ class OrderModel {
     this.waitingFor,
     this.cancelledBy,
     this.cancellationReason,
+    this.cancellationNote,
+    this.deliveryFailed = false,
+    this.events = const [],
+    this.reviewRating,
+    this.reviewComment,
     this.acceptedAt,
     this.readyAt,
     this.pickedUpAt,
@@ -237,6 +272,21 @@ class OrderModel {
 
   bool get isCashToCollect =>
       paymentMethod == 'cash' && paymentStatus != 'paid';
+
+  /// How long a new order has been waiting for an answer.
+  int waitingMinutesAt(DateTime now) {
+    final mins = now.difference(placedAt).inMinutes;
+    return mins < 0 ? 0 : mins;
+  }
+
+  /// "your restaurant", "the customer" or "Hungeri".
+  String? get cancelledByLabel => switch (cancelledBy) {
+        null => null,
+        'vendor' => 'your restaurant',
+        'customer' => 'the customer',
+        'rider' => 'the rider',
+        _ => 'Hungeri',
+      };
 
   String get displayCode => code.isNotEmpty ? code : id;
 
@@ -342,8 +392,24 @@ class OrderModel {
           : null,
       waitingFor: _str(j['waiting_for']),
       cancelledBy: _str(j['cancelled_by']),
-      cancellationReason:
-          _str(j['cancellation_reason'] ?? j['rejection_reason']),
+      cancellationReason: _str(j['cancellation_reason_label']) ??
+          switch (_str(j['cancellation_reason'] ?? j['rejection_reason'])) {
+            null => null,
+            // A bare code; anything else is already words.
+            final r when RegExp(r'^[a-z]+(_[a-z]+)*$').hasMatch(r) =>
+              titleCase(r),
+            final r => r,
+          },
+      cancellationNote: _str(j['cancellation_note']),
+      deliveryFailed: j['delivery_failed'] == true,
+      events: j['events'] is List
+          ? (j['events'] as List)
+              .whereType<Map>()
+              .map((e) => OrderEventModel.fromJson(e.cast<String, dynamic>()))
+              .toList()
+          : const [],
+      reviewRating: _int(_map(j['review'])?['rating']),
+      reviewComment: _str(_map(j['review'])?['comment']),
       acceptedAt: _date(j['accepted_at']),
       readyAt: _date(j['ready_at']),
       pickedUpAt: _date(j['picked_up_at']),

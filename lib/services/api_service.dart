@@ -46,7 +46,12 @@ class ApiService {
   Uri _url(String path) => Uri.parse(
       path.startsWith('http') ? path : '${AppConstants.baseUrl}$path');
 
+  /// Stands in for the network in widget tests.
+  @visibleForTesting
+  http.Client? testClient;
+
   http.Client _createClient() {
+    if (testClient != null) return testClient!;
     if (kDebugMode) {
       final httpClient = HttpClient()
         ..badCertificateCallback =

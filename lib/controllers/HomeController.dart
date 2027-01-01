@@ -115,8 +115,7 @@ class HomeController extends GetxController {
     if (e.isNotification) {
       final n = NotificationModel.fromJson(e.data);
       // Not sent by push, so this banner is the only live alert.
-      if (n.type == 'OrderCancelledByCustomer' ||
-          n.type == 'OrderCancelledNoRider') {
+      if (n.isOrderEnded) {
         _push.showAlert(
           title: n.title.isNotEmpty ? n.title : 'Order cancelled',
           body: n.body,

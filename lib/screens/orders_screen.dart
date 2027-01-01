@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../controllers/OrdersController.dart';
+import '../controllers/outlet_status_controller.dart';
 import '../models/order_model.dart';
 import '../services/realtime_service.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_routes.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/formatters.dart';
+import '../widgets/common.dart';
 import '../widgets/order_widgets.dart';
+import '../widgets/taking_orders_bar.dart';
 
 enum _OrdersKind { incoming, active, past }
 
@@ -37,6 +40,14 @@ class OrdersScreen extends StatelessWidget {
             ],
           ),
           iconTheme: const IconThemeData(color: Color(MyColors.base)),
+          actions: [
+            IconButton(
+              tooltip: 'Order history',
+              icon: const Icon(Icons.manage_search_rounded),
+              onPressed: () => Get.toNamed(AppRoutes.orderHistory,
+                  arguments: controller.outletId),
+            ),
+          ],
           bottom: PreferredSize(
             preferredSize: Size.fromHeight(48.h),
             child: TabBar(
@@ -56,11 +67,18 @@ class OrdersScreen extends StatelessWidget {
             ),
           ),
         ),
-        body: const TabBarView(
+        body: Column(
           children: [
-            _OrdersList(kind: _OrdersKind.incoming),
-            _OrdersList(kind: _OrdersKind.active),
-            _OrdersList(kind: _OrdersKind.past),
+            TakingOrdersBar(controller: Get.find<OutletStatusController>()),
+            const Expanded(
+              child: TabBarView(
+                children: [
+                  _OrdersList(kind: _OrdersKind.incoming),
+                  _OrdersList(kind: _OrdersKind.active),
+                  _OrdersList(kind: _OrdersKind.past),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -140,7 +158,7 @@ class _OrderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = Get.find<OrdersController>();
     final itemsSummary = order.items.isNotEmpty
-        ? order.items.map((i) => '${i.qty}x ${i.name}').join(', ')
+        ? order.items.map((i) => '${i.qty}x ${i.title}').join(', ')
         : order.totalItems > 0
             ? '${order.totalItems} item${order.totalItems > 1 ? 's' : ''}'
             : null;
@@ -190,7 +208,12 @@ class _OrderCard extends StatelessWidget {
                         : Icons.shopping_bag_outlined,
                   ),
                   SizedBox(width: 6.w),
-                  StatusChip(status: order.status, label: order.statusLabel),
+                  StatusChip(
+                    status: order.status,
+                    label: order.statusLabel,
+                    isDelivery: order.isDelivery,
+                    deliveryFailed: order.deliveryFailed,
+                  ),
                 ],
               ),
               SizedBox(height: 6.h),
@@ -254,6 +277,17 @@ class _OrderCard extends StatelessWidget {
                 ],
               ),
               if (order.status.isNew) ...[
+                // Not for an order for later: its clock starts nearer the time.
+                if (!order.isScheduled &&
+                    order.waitingMinutesAt(now) >= 3) ...[
+                  SizedBox(height: 12.h),
+                  Hint(
+                    'Waiting ${order.waitingMinutesAt(now)} min. Hungeri '
+                    'cancels orders that nobody answers.',
+                    color: const Color(MyColors.error),
+                    icon: Icons.timer_outlined,
+                  ),
+                ],
                 SizedBox(height: 12.h),
                 AcceptRejectButtons(
                   busy: busy,

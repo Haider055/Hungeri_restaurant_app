@@ -116,9 +116,11 @@ class OrdersController extends GetxController {
       _run(
         order,
         () => _orders.accept(outletId, order.id, prepMinutes: prepMinutes),
-        success: order.isDelivery
-            ? 'Order ${order.displayCode} accepted. Finding a rider...'
-            : 'Order ${order.displayCode} accepted.',
+        // Accepting a now-order starts it: the server moves it straight on to
+        // `preparing`. One for later stays `accepted` until it's time to cook.
+        success: order.isScheduled
+            ? 'Order ${order.displayCode} accepted for later.'
+            : 'Order ${order.displayCode} accepted. Start preparing it.',
       );
 
   Future<ApiException?> reject(OrderModel order, ReasonChoice r) => _run(

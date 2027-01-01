@@ -81,13 +81,27 @@ class StatusChip extends StatelessWidget {
   final OrderStatus status;
   /// The server's status_label; used only for a status the app doesn't know.
   final String? label;
-  const StatusChip({super.key, required this.status, this.label});
+  final bool isDelivery;
+  final bool deliveryFailed;
+  const StatusChip({
+    super.key,
+    required this.status,
+    this.label,
+    this.isDelivery = true,
+    this.deliveryFailed = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final (known, color, _) = statusMeta(status);
     return Pill(
-        label: status == OrderStatus.unknown ? label ?? known : known,
+        label: deliveryFailed
+            ? 'Delivery failed'
+            : status == OrderStatus.pickedUp && !isDelivery
+                ? 'Collected'
+                : status == OrderStatus.unknown
+                    ? label ?? known
+                    : known,
         color: color);
   }
 }
@@ -275,7 +289,9 @@ class _PrepTimeDialog extends StatefulWidget {
 
 class _PrepTimeDialogState extends State<_PrepTimeDialog> {
   static const _options = [10, 15, 20, 30, 45, 60];
-  late int _minutes = widget.order.preparationMinutes ?? 20;
+  late int _minutes = _options.contains(widget.order.preparationMinutes)
+      ? widget.order.preparationMinutes!
+      : 20;
 
   @override
   Widget build(BuildContext context) {
@@ -334,13 +350,16 @@ class _RejectDialog extends StatefulWidget {
 }
 
 class _RejectDialogState extends State<_RejectDialog> {
-  /// `reason` is a code (API Reference §5: "reason": "out_of_stock"); the
-  /// text box is the free-text `note`. Only out_of_stock appears in the doc,
-  /// the other codes are assumed. no_rider is Hungeri's alone, never offered.
+  /// The codes a restaurant may give (CancellationReason::choosable() on the
+  /// server); the text box is the free-text `note`. The rest, such as
+  /// no_response, are Hungeri's alone and are refused.
   static const _reasons = [
     ('out_of_stock', 'Items out of stock'),
     ('too_busy', 'Kitchen too busy'),
     ('closing_soon', 'Closing soon'),
+    ('cannot_deliver_there', 'Outside delivery area'),
+    ('technical_issue', 'Technical issue'),
+    ('customer_request', 'Customer asked to cancel'),
     ('other', 'Other'),
   ];
   final _other = TextEditingController();
@@ -382,6 +401,7 @@ class _RejectDialogState extends State<_RejectDialog> {
             SizedBox(height: 12.h),
             TextField(
               controller: _other,
+              maxLength: 200,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 hintText: _picked == 'other'

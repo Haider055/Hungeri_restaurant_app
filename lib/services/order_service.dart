@@ -1,9 +1,9 @@
+import '../controllers/load_controller.dart' show Paged;
 import '../models/order_model.dart';
 import 'api_service.dart';
 
 /// Partner-app order endpoints ("Hungeri — Restaurant App API", section 6),
-/// all under /vendor/outlets/{outlet}/orders. Request bodies other than
-/// `advance` are not spelled out in the doc and are marked below.
+/// all under /vendor/outlets/{outlet}/orders.
 class OrderService {
   OrderService._();
   static final OrderService instance = OrderService._();
@@ -27,6 +27,19 @@ class OrderService {
       }
     }
     return byId.values.toList();
+  }
+
+  /// GET /orders/history: every order, newest first, a page at a time.
+  Future<Paged<OrderModel>> history(String outletId,
+      {int page = 1, Map<String, String?> filters = const {}}) async {
+    final query = Uri(queryParameters: {
+      for (final e in filters.entries)
+        if (e.value != null && e.value!.isNotEmpty) e.key: e.value!,
+      'per_page': '25',
+      'page': '$page',
+    }).query;
+    return Paged.fromJson(await _api.get('${_base(outletId)}/history?$query'),
+        OrderModel.fromJson);
   }
 
   // GET /orders/{order}
